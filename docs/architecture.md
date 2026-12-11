@@ -74,23 +74,29 @@ setup out of the core.
 
 ### Current dependencies
 
-Dependencies were introduced with the shell and configuration milestones:
+Dependencies were introduced with the shell and configuration milestones. All
+are actively maintained, allow commercial and open-source use, and are recent
+releases compatible with the project's MSRV:
 
-- **Ratatui 0.30** renders the interface; **Crossterm 0.29** provides events and
-  terminal control. Ratatui is current, actively maintained, MIT-licensed, and
-  requires Rust 1.88, which sets the project's MSRV.
-- **Serde 1** and **TOML 1** provide a declarative, strict configuration format.
-  The configuration rejects unknown keys so typos are not silently ignored.
-- **Thiserror 2** keeps error types small and keeps causes visible.
+| Dependency | Version | License | MSRV | Role |
+|---|---|---|---|---|
+| Ratatui | 0.30.2 | MIT | 1.88 | Interface rendering and layout |
+| Crossterm | 0.29.0 | MIT | 1.63 | Terminal events and control |
+| Serde | 1.0.230 | MIT OR Apache-2.0 | 1.71 | Configuration deserialization |
+| TOML | 1.2.3 | MIT OR Apache-2.0 | 1.85 | Configuration format parsing |
+| Thiserror | 2.0.21 | MIT OR Apache-2.0 | 1.77 | Error types with visible causes |
 
-Ratatui is built without optional widget and macro features that Sonora does
-not use. Rodio and Symphonia remain candidates for the playback milestone and
+Ratatui 0.30 sets the project MSRV at Rust 1.88. It is built without optional
+widget and macro features that Sonora does not use. Serde and TOML produce a
+declarative configuration that rejects unknown keys, so typos are not silently
+ignored. Rodio and Symphonia remain candidates for the playback milestone and
 will be evaluated for licensing, maintenance, MSRV, and Linux audio
 compatibility before adoption.
 
 ### Terminal lifecycle
 
-The shell refuses to start when standard output is not a terminal. Ratatui's
+The shell refuses to start unless standard input and standard output are both
+terminals. Ratatui's
 `try_init` installs a panic hook and enters the alternate screen; a
 `TerminalSession` guard owns restoration so normal errors, early returns, and
 unwinding all leave the terminal usable. Rendering is separated from the event
