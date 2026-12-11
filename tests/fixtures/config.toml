@@ -1,0 +1,2 @@
+# Test fixture for configuration loading.
+theme = "ember"

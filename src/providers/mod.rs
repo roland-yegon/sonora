@@ -10,6 +10,6 @@
 //! extract streams in violation of a service's terms. Spotify playback in
 //! particular depends on the official API and may be limited or unavailable.
 //!
-//! No provider functionality is implemented in the foundation milestone.
+//! No provider functionality is implemented yet.
 
 // Intentionally empty: the module documents the boundary before code is added.

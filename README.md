@@ -10,9 +10,9 @@ terminal feel like a deliberate place to listen to music: dark, quiet,
 responsive, and keyboard-driven rather than a collection of text boxes.
 
 > **Project status: pre-alpha.**
-> Sonora is at the repository-foundation stage. The current binary supports
-> `--help` and `--version`; there is no terminal UI, audio playback, lyrics, or
-> provider integration yet.
+> Sonora has an interactive terminal shell and TOML configuration. Local audio
+> playback, synchronized lyrics, visualizations, and provider integrations are
+> not implemented yet.
 
 ## Vision
 
@@ -30,35 +30,39 @@ responsive, and keyboard-driven rather than a collection of text boxes.
 
 Implemented in the current tree:
 
-- A library/binary split so application behavior can be tested without
-  spawning a terminal.
+- An interactive Ratatui/Crossterm shell with a responsive layout, keyboard
+  navigation, a help overlay, theme switching, and terminal restoration.
+- TOML configuration loaded from the XDG configuration directory, with strict
+  validation and three built-in themes.
+- A library/binary split so application behavior and rendering can be tested
+  without spawning a terminal.
 - Module boundaries for the application, audio, configuration, lyrics,
   providers, and UI.
-- Minimal command-line handling for `--help` and `--version`.
+- Command-line handling for `--help` and `--version`.
 - Dual licensing, contributor documentation, and a changelog.
 - Formatting, Clippy, unit and integration tests, and a CI workflow that
   encodes the same checks.
 
-The tree builds on stable Rust and the declared 1.85 MSRV, is formatted, passes
-Clippy with warnings denied, and its tests pass locally. The GitHub Actions
-workflow has not yet been exercised on the remote repository.
+The tree builds on stable Rust and the declared 1.88 MSRV, is formatted, passes
+Clippy with warnings denied, and its tests pass locally. The same checks run in
+GitHub Actions on every push and pull request.
 
 Not implemented yet:
 
-- Terminal UI and event loop.
-- Configuration loading and themes.
 - Audio decoding, playback, queue, and seeking.
 - Lyrics parsing and synchronization.
 - Spectrum analysis and visualization.
 - Local library scanning and provider integrations.
+- Persistent settings beyond the active theme.
 
 ## Features and roadmap
 
 | Milestone | Scope | Status |
 |---|---|---|
 | Foundation | Project structure, CLI bootstrap, licensing, CI, tests | Complete |
-| TUI shell | Ratatui/Crossterm shell, theme tokens, config loading, clean shutdown | Next |
-| Playback | Local decoding, output device, transport controls, progress | Planned |
+| TUI shell | Ratatui/Crossterm shell, responsive layout, help, theme tokens | Complete |
+| Configuration | TOML loading, validation, XDG paths, built-in themes | Complete |
+| Playback | Local decoding, output device, transport controls, progress | Next |
 | Library | Track metadata, queue management, local library discovery | Planned |
 | Lyrics | `.lrc` parsing, active-line synchronization, lyrics panel | Planned |
 | Visualization | Spectrum analysis with smooth, terminal-friendly rendering | Planned |
@@ -75,12 +79,13 @@ Currently:
 
 - Linux x86_64 (the primary development target).
 - Rust stable. The repository pins the toolchain channel in
-  `rust-toolchain.toml`; edition 2024 requires Rust 1.85 or newer.
+  `rust-toolchain.toml`; Ratatui 0.30 requires Rust 1.88 or newer.
 - Git.
+- An interactive terminal with Unicode support. A terminal with 24-bit color
+  support is recommended for the intended palette.
 
-Audio and UI system requirements will be documented when those subsystems are
-implemented. A terminal with Unicode and 24-bit color support is recommended for
-the eventual interface, but is not needed to build the current tree.
+Audio system requirements will be documented when the playback engine is
+implemented. No audio packages are needed to build or run the current shell.
 
 ## Build from source
 
@@ -88,19 +93,48 @@ the eventual interface, but is not needed to build the current tree.
 git clone https://github.com/roland-yegon/sonora.git
 cd sonora
 cargo build
-cargo run -- --version
-cargo run -- --help
+cargo run
 ```
 
-Running `sonora` without arguments currently reports that the interactive
-player is not implemented and exits with a failure code.
+`cargo run` opens the interactive shell. `cargo run -- --help` and
+`cargo run -- --version` print information without starting the interface.
+Interactive mode must be launched from a terminal; piping output exits with a
+clear error instead of leaving the terminal in a broken state.
 
 Release builds:
 
 ```bash
 cargo build --release
-./target/release/sonora --version
+./target/release/sonora
 ```
+
+## Configuration
+
+Sonora reads configuration from:
+
+```text
+$XDG_CONFIG_HOME/sonora/config.toml
+```
+
+or, when `XDG_CONFIG_HOME` is unset or relative, from:
+
+```text
+$HOME/.config/sonora/config.toml
+```
+
+A missing file is not an error; Sonora starts with defaults. An existing file
+with an unknown key or invalid value is reported as an error rather than being
+silently ignored. The current settings are deliberately small:
+
+```toml
+# Valid themes: midnight, ember, or mono
+theme = "midnight"
+```
+
+See [docs/config.example.toml](docs/config.example.toml) for a commented
+example. The active file and theme are also shown in the Settings section of the
+interface. Press `t` to cycle themes for the current session; theme changes are
+not written back to the file yet.
 
 ## Development
 
@@ -113,9 +147,9 @@ cargo test --all-targets --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
 ```
 
-The minimum supported Rust version (MSRV) is 1.85. CI also checks the MSRV
-toolchain; `cargo +1.85.0 check --all-targets` can be used locally after
-installing it with `rustup toolchain install 1.85.0`.
+The minimum supported Rust version (MSRV) is 1.88. CI also checks the MSRV
+toolchain; `cargo +1.88.0 check --all-targets` can be used locally after
+installing it with `rustup toolchain install 1.88.0`.
 
 `Cargo.lock` is committed because Sonora is an application, not a library.
 
@@ -125,13 +159,16 @@ installing it with `rustup toolchain install 1.85.0`.
 src/
   main.rs        Process entry point; argument forwarding only
   lib.rs         Crate API, architecture notes, module declarations
-  app.rs         Startup, application state, and future event loop
+  app.rs         Startup, navigation state, and terminal event loop
   cli.rs         Dependency-free command-line parsing
   audio/         Decoding, playback, transport, and spectrum analysis
   config/        Settings, validation, and XDG-aware paths
   lyrics/        Timed lyrics model, parsing, and synchronization
   providers/     Local, YouTube, internet, and Spotify integrations
-  ui/            Ratatui rendering, themes, input mapping, and widgets
+  ui/
+    render.rs    Stateless frame rendering and responsive layout
+    theme.rs     Semantic color palettes for built-in themes
+    terminal.rs  Terminal setup, panic-safe restoration, and drawing
 tests/           End-to-end checks for the binary
 ```
 
@@ -141,10 +178,11 @@ consume playback and lyrics snapshots, never audio internals. Parsing,
 synchronization, and state transitions should remain testable without a
 terminal or sound device.
 
-Dependencies are added only when a milestone needs them. Candidate libraries
-such as Ratatui, Crossterm, Rodio, and Symphonia are named in module
-documentation but are not yet dependencies; each will be evaluated for
-licensing, maintenance, MSRV, and Linux audio compatibility before adoption.
+Dependencies are added only when a milestone needs them. The current shell uses
+Ratatui 0.30 and Crossterm 0.29 for the interface; `serde` and `toml` load
+configuration; and `thiserror` defines actionable error types. Rodio and
+Symphonia remain candidates for the playback milestone and will be evaluated
+for licensing, maintenance, MSRV, and Linux audio compatibility before adoption.
 
 See [docs/architecture.md](docs/architecture.md) for the dependency direction,
 recorded decisions, and open questions for upcoming milestones.

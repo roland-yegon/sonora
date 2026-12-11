@@ -1,0 +1,11 @@
+# Sonora configuration example
+#
+# Copy this file to one of:
+#   $XDG_CONFIG_HOME/sonora/config.toml
+#   $HOME/.config/sonora/config.toml
+#
+# A missing file is not an error. Unknown keys and invalid values are reported
+# when Sonora starts.
+
+# Visual theme. Valid values: "midnight", "ember", "mono".
+theme = "midnight"

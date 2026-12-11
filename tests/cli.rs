@@ -57,3 +57,12 @@ fn unexpected_positional_argument_fails_with_usage_error_code() {
     assert!(output.stdout.is_empty());
     assert!(stderr(&output).contains("unexpected argument"));
 }
+
+#[test]
+fn interactive_mode_requires_a_terminal() {
+    let output = run(&[]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(stderr(&output).contains("must be a terminal"));
+}

@@ -1,14 +1,14 @@
 # Architecture
 
 This document records the structural decisions behind Sonora. It describes the
-current foundation and the constraints the next milestones should preserve. It
-is not a roadmap or a promise of specific libraries.
+current codebase and the constraints the next milestones should preserve. It is
+not a roadmap or a promise of specific libraries.
 
 ## Status
 
-Sonora is in the foundation stage. The crate layout, command-line bootstrap,
-CI, and licensing exist. Audio playback, configuration, lyrics, visualization,
-and provider integrations do not.
+The interactive terminal shell, TOML configuration, command-line bootstrap, CI,
+and licensing are implemented. Audio playback, lyrics, visualization, and
+provider integrations are not.
 
 ## Goals
 
@@ -32,7 +32,10 @@ src/
   config/        Settings, validation, and filesystem locations
   lyrics/        Timed lyrics, parsing, and active-line synchronization
   providers/     Local library, YouTube, internet, and Spotify integrations
-  ui/            Rendering, themes, input mapping, and widgets
+  ui/
+    render.rs    Stateless frame rendering and responsive layout
+    theme.rs     Semantic color palettes
+    terminal.rs  Terminal setup, restoration, and drawing
 ```
 
 The binary is deliberately thin. Keeping application logic in the library
@@ -69,19 +72,36 @@ Application logic lives in `sonora` (the library). `main.rs` only forwards
 arguments and returns an exit code. This supports fast tests and keeps terminal
 setup out of the core.
 
-### Dependency-free foundation
+### Current dependencies
 
-No runtime dependencies have been adopted yet. The command-line bootstrap uses
-the standard library. Candidate libraries such as Ratatui, Crossterm, Rodio,
-and Symphonia will be added only when a milestone needs them, after checking
-license, maintenance, MSRV, and Linux audio compatibility.
+Dependencies were introduced with the shell and configuration milestones:
+
+- **Ratatui 0.30** renders the interface; **Crossterm 0.29** provides events and
+  terminal control. Ratatui is current, actively maintained, MIT-licensed, and
+  requires Rust 1.88, which sets the project's MSRV.
+- **Serde 1** and **TOML 1** provide a declarative, strict configuration format.
+  The configuration rejects unknown keys so typos are not silently ignored.
+- **Thiserror 2** keeps error types small and keeps causes visible.
+
+Ratatui is built without optional widget and macro features that Sonora does
+not use. Rodio and Symphonia remain candidates for the playback milestone and
+will be evaluated for licensing, maintenance, MSRV, and Linux audio
+compatibility before adoption.
+
+### Terminal lifecycle
+
+The shell refuses to start when standard output is not a terminal. Ratatui's
+`try_init` installs a panic hook and enters the alternate screen; a
+`TerminalSession` guard owns restoration so normal errors, early returns, and
+unwinding all leave the terminal usable. Rendering is separated from the event
+loop and covered with `TestBackend` tests at multiple terminal sizes.
 
 ### Honest bootstrap behavior
 
-`--help` and `--version` work. Any other invocation currently reports that the
-interactive player is not implemented and exits with a failure code. The
-README and module documentation state the same status; no placeholder feature
-is presented as complete.
+`--help` and `--version` work. Interactive mode opens the shell; there is no
+audio playback yet. The shell's empty states, help overlay, README, and module
+documentation state the same status; no placeholder feature is presented as
+complete.
 
 ### Provider policy
 
@@ -103,12 +123,14 @@ These questions are intentionally left open until their milestones:
   thread.
 - **Spectrum analysis:** decide where FFT work runs, how samples are reduced,
   and how to smooth results without adding frame-rate-dependent artifacts.
-- **Configuration:** TOML with `serde`, XDG-aware paths, explicit validation,
-  and environment overrides for tests.
 - **Lyrics sources:** local `.lrc` first, then provider-backed sources where
   their terms permit caching and display.
-- **Event loop:** keyboard input, playback events, provider results, and timers
-  need a single deterministic ordering strategy in `app`.
+- **Event loop:** the shell currently blocks on terminal events, which is ideal
+  for an idle UI. Playback progress and animations will require a bounded tick
+  alongside input, with a single deterministic ordering strategy in `app`.
+- **Configuration growth:** the file currently contains only the theme. Audio,
+  key-binding, and provider settings will need validation that reports every
+  problem clearly rather than failing on the first unknown field.
 
 ## Non-goals
 

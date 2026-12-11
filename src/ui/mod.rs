@@ -1,14 +1,15 @@
 //! Terminal user interface.
 //!
-//! This module will render application state with Ratatui and translate
-//! Crossterm input events into application actions. Rendering must stay
-//! independent of playback internals so layouts and widgets can be tested with
-//! synthetic state.
+//! Rendering is a pure function of application state: one frame is drawn at a
+//! time, while the event loop in [`crate::app`] owns input and lifecycle.
+//! Themes live in [`theme`], and terminal setup/restoration lives in the
+//! crate-private `terminal` module.
 //!
-//! Visual design decisions, including color tokens, spacing rules, and layout
-//! constraints, will be centralized here rather than duplicated across
-//! widgets.
-//!
-//! No rendering functionality is implemented in the foundation milestone.
+//! The interface is intentionally static in this milestone. Animations and
+//! visualization will be added only when playback can drive them.
 
-// Intentionally empty: the module documents the boundary before code is added.
+mod render;
+pub(crate) mod terminal;
+pub mod theme;
+
+pub(crate) use render::render;

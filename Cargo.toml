@@ -2,7 +2,7 @@
 name = "sonora"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "A beautiful terminal music player with synchronized lyrics and audio visualizations"
 readme = "README.md"
 repository = "https://github.com/roland-yegon/sonora"
@@ -13,3 +13,13 @@ categories = ["command-line-utilities", "multimedia::audio"]
 [lints.rust]
 missing_docs = "warn"
 unsafe_code = "forbid"
+
+[dependencies]
+crossterm = "0.29.0"
+ratatui = { version = "0.30.2", default-features = false, features = [
+    "crossterm",
+    "layout-cache",
+] }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+toml = "1.2.3"

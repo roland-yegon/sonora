@@ -9,6 +9,6 @@
 //! are **not dependencies yet**: licensing, MSRV, ALSA compatibility, and
 //! maintenance status will be evaluated before adoption.
 //!
-//! No audio functionality is implemented in the foundation milestone.
+//! No audio functionality is implemented yet.
 
 // Intentionally empty: the module documents the boundary before code is added.

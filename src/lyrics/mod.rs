@@ -8,6 +8,6 @@
 //! lyrics may be added later through the provider layer, but must respect the
 //! terms of the service that supplies them.
 //!
-//! No lyrics functionality is implemented in the foundation milestone.
+//! No lyrics functionality is implemented yet.
 
 // Intentionally empty: the module documents the boundary before code is added.

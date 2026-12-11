@@ -1,8 +1,9 @@
 //! Command-line argument parsing.
 //!
-//! Only help and version flags are supported during the foundation milestone.
-//! The parser is intentionally dependency-free; it will grow as runtime
-//! options such as a configuration path or an initial track are added.
+//! Only help and version flags are supported; other options are rejected until
+//! they are implemented. The parser is intentionally dependency-free; it will
+//! grow as runtime options such as a configuration path or an initial track are
+//! added.
 
 use std::ffi::OsString;
 use std::fmt;
